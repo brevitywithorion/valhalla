@@ -4,6 +4,7 @@
    * FIXED: protect PointLL::PointAlongSegment against very close points [#6532](https://github.com/valhalla/valhalla/pull/6532)
    * FIXED: Turkish (tr-TR) narrative: remaining English phrases and grammar [#6525](https://github.com/valhalla/valhalla/pull/6525)
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
+   * FIXED: decoding of `level` values with decimals: instructions said "Level 3.5000000000" and values with two decimals were read 10 times too large [#6581](https://github.com/valhalla/valhalla/issues/6581)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
 

@@ -746,3 +746,47 @@ TEST(StandAlone, ElevatorNodeReverseSearchAcrossTiles) {
                                   {"/costing_options/pedestrian/elevator_penalty", "400"}});
   gurka::assert::raw::expect_path(result, {"EB", "DE", "CD"});
 }
+
+// Level values with decimals (#6581): the decoder must divide by 10^decimals and report the
+// number of decimals, so "1.5" is not printed as 1.5000000000 and "0.25" is not read as 2.5
+TEST(Standalone, FractionalLevels) {
+  constexpr double gridsize_metres = 100;
+
+  const std::string ascii_map = R"(
+    A----B----C----D----E
+  )";
+
+  const gurka::ways ways = {
+      {"AB", {{"highway", "corridor"}, {"indoor", "yes"}, {"level", "0"}}},
+      {"BC", {{"highway", "steps"}, {"indoor", "yes"}, {"level", "0;1.5"}}},
+      {"CD", {{"highway", "corridor"}, {"indoor", "yes"}, {"level", "1.5"}}},
+      {"DE", {{"highway", "corridor"}, {"indoor", "yes"}, {"level", "0.25"}}},
+  };
+
+  const auto layout = gurka::detail::map_to_coordinates(ascii_map, gridsize_metres);
+  auto map = gurka::buildtiles(layout, ways, {}, {}, "test/data/gurka_fractional_levels");
+
+  baldr::GraphReader graphreader(map.config.get_child("mjolnir"));
+
+  auto cd = std::get<0>(gurka::findEdgeByNodes(graphreader, layout, "C", "D"));
+  auto [cd_levels, cd_precision] = graphreader.edgeinfo(cd).levels();
+  ASSERT_EQ(cd_levels.size(), 1);
+  EXPECT_EQ(cd_levels[0].first, 1.5f);
+  EXPECT_EQ(cd_precision, 1);
+
+  auto de = std::get<0>(gurka::findEdgeByNodes(graphreader, layout, "D", "E"));
+  auto [de_levels, de_precision] = graphreader.edgeinfo(de).levels();
+  ASSERT_EQ(de_levels.size(), 1);
+  EXPECT_EQ(de_levels[0].first, 0.25f);
+  EXPECT_EQ(de_precision, 2);
+  EXPECT_TRUE(graphreader.edgeinfo(de).includes_level(0.25f));
+  EXPECT_FALSE(graphreader.edgeinfo(de).includes_level(2.5f));
+
+  auto result = gurka::do_action(valhalla::Options::route, map, {"A", "D"}, "pedestrian");
+  gurka::assert::raw::expect_path(result, {"AB", "BC", "CD"});
+  gurka::assert::raw::expect_instructions_at_maneuver_index(result, 1,
+                                                            "Take the stairs to Level 1.5.", "",
+                                                            "Take the stairs to Level 1.5.",
+                                                            "Take the stairs to Level 1.5.",
+                                                            "Continue for 500 meters.");
+}
