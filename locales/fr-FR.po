@@ -3228,7 +3228,7 @@ msgstr "droite"
 #. e.g. Make a left U-turn.
 msgctxt "instructions.uturn_verbal.phrases.0"
 msgid "Make a <RELATIVE_DIRECTION> U-turn."
-msgstr "Faites demi-tour à <RELATIVE_DIRECTION> un demi-tour."
+msgstr "Faites demi-tour à <RELATIVE_DIRECTION>."
 
 #. e.g. Make a right U-turn onto Bunker Hill Road.
 msgctxt "instructions.uturn_verbal.phrases.1"

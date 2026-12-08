@@ -1099,7 +1099,7 @@
     },
     "uturn_verbal": {
       "phrases": {
-        "0": "Faites demi-tour à <RELATIVE_DIRECTION> un demi-tour.",
+        "0": "Faites demi-tour à <RELATIVE_DIRECTION>.",
         "1": "Faites demi-tour à <RELATIVE_DIRECTION> dans <STREET_NAMES>.",
         "2": "Faites demi-tour à <RELATIVE_DIRECTION> pour rester sur <STREET_NAMES>.",
         "3": "Faites demi-tour à <RELATIVE_DIRECTION> à <CROSS_STREET_NAMES>.",

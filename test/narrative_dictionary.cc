@@ -694,6 +694,15 @@ TEST(NarrativeDictionary, test_en_US_uturn_verbal) {
   validate(empty_street_name_labels, kExpectedEmptyStreetNameLabels);
 }
 
+TEST(NarrativeDictionary, test_fr_FR_uturn_verbal) {
+  const auto& dictionary = GetNarrativeDictionary("fr-FR");
+
+  // The verbal U-turn without a street name says "demi-tour" once, like the text phrase
+  validate(dictionary->uturn_verbal_subset.phrases.at("0"),
+           "Faites demi-tour à <RELATIVE_DIRECTION>.");
+  validate(dictionary->uturn_verbal_subset.phrases.at("0"), dictionary->uturn_subset.phrases.at("0"));
+}
+
 TEST(NarrativeDictionary, test_en_US_ramp_straight) {
   std::shared_ptr<NarrativeDictionary> dictionary = GetNarrativeDictionary("en-US");
 
