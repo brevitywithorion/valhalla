@@ -6,6 +6,7 @@
    * FIXED: Round elevation instead of truncating - [#6543](https://github.com/valhalla/valhalla/pull/6543)
    * FIXED: Precision of admin areas - [#6553](https://github.com/valhalla/valhalla/pull/6553)
    * FIXED: French (fr-FR) narrative: feminine and standard ordinals for roundabout exits, spelled out in verbal instructions [#6559](https://github.com/valhalla/valhalla/pull/6559)
+   * FIXED: tile checksum no longer depends on the platform's `std::hash` [#6587](https://github.com/valhalla/valhalla/issues/6587)
 * **Enhancement**
    * ADDED: Support more `bridge` tag values [#6544](https://github.com/valhalla/valhalla/pull/6544)
 

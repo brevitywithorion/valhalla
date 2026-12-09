@@ -5,7 +5,10 @@
 #include "midgard/pointll.h"
 
 #include <gtest/gtest.h>
+#include <openssl/evp.h>
 
+#include <array>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -486,6 +489,48 @@ TEST(GraphTileBuilder, TestBinEdges) {
   GraphTileBuilder::tweeners_t tweeners;
   auto bins = GraphTileBuilder::BinEdges(fake, tweeners, false);
   EXPECT_EQ(tweeners.size(), 1) << "This edge leaves a tile for 1 other tile and comes back.";
+}
+
+TEST(GraphTileBuilder, TileChecksumIsPlatformIndependent) {
+  // The 48-bit tile checksum must be derived from the MD5 of the tile data with fixed-width math
+  // only, so the same data gives the same checksum on any platform (no std::hash involved).
+  const std::string test_dir = "test/data/builder_tile_checksum";
+  std::filesystem::remove_all(test_dir);
+  const GraphId tile_id(0, 2, 0);
+  {
+    test_graph_tile_builder builder(test_dir, tile_id, false);
+    builder.directededges().emplace_back();
+    bool added = false;
+    builder.AddEdgeInfo(0, GraphId(0, 2, 0), GraphId(0, 2, 1), 1234, 555, 0, 120,
+                        std::list<PointLL>{{0, 0}, {1, 1}}, {"einzelweg"}, {}, {}, 0, added);
+    builder.StoreTileData();
+  }
+
+  const auto path = std::filesystem::path(test_dir) / GraphTile::FileSuffix(tile_id);
+  std::ifstream file(path, std::ios::binary);
+  ASSERT_TRUE(file.is_open());
+  std::vector<char> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+  ASSERT_GT(bytes.size(), sizeof(GraphTileHeader));
+  const auto* header = reinterpret_cast<const GraphTileHeader*>(bytes.data());
+
+  std::array<unsigned char, 16> digest{};
+  unsigned int digest_len = 0;
+  std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> ctx(EVP_MD_CTX_new(), &EVP_MD_CTX_free);
+  ASSERT_EQ(EVP_DigestInit_ex(ctx.get(), EVP_md5(), nullptr), 1);
+  ASSERT_EQ(EVP_DigestUpdate(ctx.get(), bytes.data() + sizeof(GraphTileHeader),
+                             bytes.size() - sizeof(GraphTileHeader)),
+            1);
+  ASSERT_EQ(EVP_DigestFinal_ex(ctx.get(), digest.data(), &digest_len), 1);
+  ASSERT_EQ(digest_len, digest.size());
+
+  uint64_t lo = 0, hi = 0;
+  for (int i = 0; i < 8; ++i) {
+    lo = (lo << 8) | digest[i];
+    hi = (hi << 8) | digest[8 + i];
+  }
+  const uint64_t expected = (lo ^ (hi + 0x9e3779b97f4a7c15ull + (lo << 12) + (lo >> 4))) &
+                            ((uint64_t(1) << kTileHashBits) - 1);
+  EXPECT_EQ(header->tile_checksum(), expected);
 }
 
 } // namespace
